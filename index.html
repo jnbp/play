@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>play.bapo.me</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%232f6fed%27/%3E%3Cpath d=%27M26 18l20 14-20 14z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<meta name="description" content="Party games for the browser. Pick how many of you there are and start a game.">
+<meta name="theme-color" content="#f3f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=jost:200,400,500,600,700&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#f3f4f7; --ink:#14161d; --soft:#666c7a; --track:#dfe2ea; --chip:#fff; --chipline:#dadde5; --btn:#2f6fed; }
+[data-theme=dark] { --bg:#0e1016; --ink:#f2f3f6; --soft:#8b90a0; --track:#262a37; --chip:#1a1d26; --chipline:#2a2e3b; }
+* { box-sizing:border-box; min-width:0; }
+body { margin:0; background:var(--bg); color:var(--ink); font:400 17px/1.45 Jost, system-ui, sans-serif; transition:background .3s, color .3s; -webkit-tap-highlight-color:transparent; overflow-x:clip; }
+.wrap { max-width:720px; margin:0 auto; padding-bottom:48px; }
+
+/* Sticky control: question, big number, slider. Shrinks once the page scrolls. */
+.top { position:sticky; top:0; z-index:5; background:var(--bg); padding:max(12px, env(safe-area-inset-top)) 20px 10px; transition:background .3s, box-shadow .3s; }
+.top.small { box-shadow:0 8px 20px -14px rgba(0,0,0,.35); }
+header { display:flex; justify-content:space-between; align-items:center; }
+.mark { font-weight:700; font-size:22px; letter-spacing:-.02em; }
+.mark span { font-weight:300; color:var(--soft); letter-spacing:0; }
+.tg { display:flex; gap:6px; }
+.tg button { font:600 14px Jost, sans-serif; background:var(--chip); border:1px solid var(--chipline); color:var(--ink); height:44px; min-width:44px; border-radius:10px; cursor:pointer; display:grid; place-items:center; }
+.hero { display:grid; grid-template-columns:1fr auto; align-items:end; gap:12px; margin-top:18px; transition:margin .3s; }
+.hero p { margin:0 0 10px; font-size:21px; color:var(--soft); line-height:1.2; max-width:13ch; transition:font-size .3s, margin .3s; }
+.big span { display:inline-block; }
+.big span.tick { animation:tick .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes tick { from { transform:translateY(var(--d, 10px)); opacity:.3; } }
+.big { font-weight:200; font-size:clamp(108px, 32vw, 170px); line-height:.8; letter-spacing:-.04em; font-variant-numeric:tabular-nums; text-align:right; transition:font-size .3s; }
+.big small { display:block; font-size:15px; letter-spacing:0; font-weight:400; color:var(--soft); line-height:1.6; }
+.small .hero { margin-top:6px; }
+.small .hero p { font-size:16px; margin-bottom:2px; }
+.small .big { font-size:52px; }
+.small .big small { display:none; }
+.slider { display:flex; align-items:center; gap:10px; margin-top:8px; }
+.slider button { flex:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--chipline); background:var(--chip); color:var(--ink); font:300 24px Jost, sans-serif; line-height:1; cursor:pointer; }
+.range { flex:1; }
+input[type=range] { width:100%; appearance:none; -webkit-appearance:none; height:44px; margin:0; background:transparent; cursor:pointer; }
+input[type=range]::-webkit-slider-runnable-track { height:4px; background:var(--track); border-radius:2px; }
+input[type=range]::-moz-range-track { height:4px; background:var(--track); border-radius:2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:30px; height:30px; border-radius:50%; background:var(--btn); margin-top:-13px; border:4px solid var(--bg); box-shadow:0 0 0 1px var(--btn); }
+input[type=range]::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--btn); border:4px solid var(--bg); }
+.scale { display:flex; justify-content:space-between; color:var(--soft); font-size:12px; margin-top:-6px; }
+.small .scale { display:none; }
+
+/* Game tiles */
+.tiles { display:grid; gap:12px; padding:14px 20px 0; }
+.tile { position:relative; display:grid; gap:4px; padding:20px; border-radius:24px; color:#fff; background:var(--c); overflow:hidden; transition:filter .5s ease, opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
+.tile .ic { position:absolute; right:-8px; bottom:-14px; font-size:104px; line-height:1; opacity:.85; pointer-events:none; transition:transform .6s cubic-bezier(.2,.8,.2,1); }
+.tile.best .ic { transform:rotate(-6deg) scale(1.06); }
+.tile > :not(.ic):not(.badge) { position:relative; z-index:1; }
+.tile h3 { margin:0; font-weight:600; font-size:26px; line-height:1.1; max-width:12ch; }
+.tile .badge { position:absolute; z-index:1; top:18px; right:18px; font-size:13px; font-weight:600; padding:4px 10px; border-radius:999px; border:1px solid transparent; transition:background .4s, color .4s, border-color .4s; }
+.tile.best .badge { background:#fff; color:#14161d; }
+.tile.ok .badge { background:transparent; color:#fff; border-color:rgba(255,255,255,.6); }
+.tile.no .badge { background:rgba(0,0,0,.35); color:#fff; }
+.badge.pop { animation:pop .45s cubic-bezier(.2,1.4,.4,1); }
+@keyframes pop { from { transform:scale(.7); opacity:0; } }
+.bar { position:relative; height:8px; background:rgba(255,255,255,.16); border-radius:4px; margin:12px 0 4px; }
+.bar i { position:absolute; top:0; bottom:0; border-radius:4px; }
+.bar .f { background:rgba(255,255,255,.38); }
+.bar .id { background:rgba(255,255,255,.85); }
+.bar .m { width:3px; top:-6px; bottom:-6px; background:#fff; border-radius:2px; box-shadow:0 0 0 2px var(--c); transition:left .35s cubic-bezier(.2,.8,.2,1); }
+.meta { display:flex; justify-content:space-between; gap:10px; font-size:14px; opacity:.8; }
+.tile p { margin:8px 0 0; max-width:32ch; font-size:15px; opacity:.88; }
+.tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; padding-right:70px; }
+.tags span { font-size:13px; background:rgba(0,0,0,.32); backdrop-filter:blur(4px); padding:3px 10px; border-radius:999px; }
+.go { justify-self:start; margin-top:12px; height:46px; display:inline-flex; align-items:center; padding:0 22px; background:var(--btn); color:#fff; border-radius:12px; text-decoration:none; font-weight:600; }
+.tile.no { filter:grayscale(1); opacity:.5; transform:scale(.98); }
+.go { transition:opacity .35s, transform .35s, background .2s; }
+.go:active { transform:scale(.97); }
+.tile.no .go { opacity:0; transform:translateY(6px); pointer-events:none; }
+.tool { margin:12px 20px 0; display:flex; align-items:center; gap:14px; padding:16px 20px; border-radius:24px; background:var(--chip); border:1px solid var(--chipline); color:var(--ink); text-decoration:none; }
+.tool .ic { font-size:30px; }
+.tool b { display:block; font-weight:600; }
+.tool span { color:var(--soft); font-size:14px; }
+:focus-visible { outline:3px solid var(--btn); outline-offset:2px; }
+@media (min-width:640px) { .tiles { grid-template-columns:1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top" id="top">
+    <header><div class="mark">play<span>.bapo.me</span></div><div class="tg"><button id="lang"></button><button id="theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div></header>
+    <div class="hero"><p id="ask"></p><div class="big"><span id="n"></span><small id="nl"></small></div></div>
+    <div class="slider"><button id="minus">−</button><div class="range"><input type="range" id="range" min="2" max="30" step="1"><div class="scale"><span>2</span><span>10</span><span>20</span><span>30</span></div></div><button id="plus">+</button></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div id="tool"></div>
+</div>
+<script>// Shared data and logic for the lobby page
+const GAMES = [
+  { id: 'werwolf', icon: '🐺', min: 4, max: 30, ideal: [8, 18], color: '#27325e', color2: '#0b0f1f',
+    name: { de: 'Werwolf', en: 'Werewolf' },
+    text: { de: 'Jede Nacht verschwindet jemand. Findet die Werwölfe, bevor sie euch finden. Mit Erzählerstimme.',
+            en: 'Every night someone disappears. Find the werewolves before they find you. With a narrator voice.' },
+    tags: { de: ['Ein Handy', 'Rollen per QR möglich'], en: ['One phone', 'Roles via QR optional'] } },
+  { id: 'spy', icon: '🕵🏽', min: 3, max: 20, ideal: [4, 10], color: '#6b4a2b', color2: '#2e2014',
+    name: { de: 'Wer ist der Spion?', en: 'Who is the spy?' },
+    text: { de: 'Alle kennen den Ort, nur der Spion nicht. Stellt euch Fragen und enttarnt ihn.',
+            en: 'Everyone knows the place except the spy. Ask each other questions and unmask them.' },
+    tags: { de: ['Ein Handy', 'Handy geht reihum'], en: ['One phone', 'Pass it around', 'German only'] } },
+  { id: 'peng', icon: '💣', min: 2, max: 20, ideal: [4, 10], color: '#3a1f1a', color2: '#0c0c0e',
+    name: { de: 'Peng', en: 'Peng' },
+    text: { de: 'Das Handy ist die Bombe. Wort sagen, weitergeben, und bloß nicht halten, wenn es knallt.',
+            en: 'The phone is the bomb. Say a word, pass it on, and don’t be holding it when it goes off.' },
+    tags: { de: ['Ein Handy', 'Schnelle Runden'], en: ['One phone', 'Quick rounds'] } },
+  { id: 'roombomb', icon: '🚪', min: 6, max: 30, ideal: [10, 30], color: '#5a1f2a', color2: '#1d2a4f',
+    name: { de: 'Room Bomb', en: 'Room Bomb' },
+    text: { de: 'Zwei Räume, ein Präsident, eine Bombe. Tauscht Geiseln und findet heraus, wer zu wem gehört.',
+            en: 'Two rooms, one president, one bomb. Trade hostages and work out who is on which side.' },
+    tags: { de: ['Zwei Räume nötig', 'Rollen per QR'], en: ['Needs two rooms', 'Roles via QR'] } },
+];
+const TOOL = { id: 'spin', icon: '🎡', name: { de: 'Wer fängt an?', en: 'Who starts?' },
+  text: { de: 'Das Glücksrad mit euren Plätzen.', en: 'The lucky wheel with your seats.' } };
+
+const I18N = {
+  de: { ask: 'Wie viele seid ihr?', players: (n) => n === 1 ? '1 Person' : `${n} Personen`,
+    start: 'Spiel starten', best: 'Passt am besten', fits: 'Passt auch', nofit: 'Passt nicht',
+    from: (n) => `ab ${n}`, upto: (n) => `bis ${n}`, range: (a, b) => `${a}–${b} Spieler`,
+    tooFew: (n) => `Ab ${n} Spielern`, tooMany: (n) => `Bis ${n} Spieler`,
+    less: 'Eine Person weniger', more: 'Eine Person mehr', dark: 'Dunkler Modus', lang: 'EN – auf Englisch umschalten' },
+  en: { ask: 'How many of you are there?', players: (n) => n === 1 ? '1 person' : `${n} people`,
+    start: 'Start game', best: 'Best fit', fits: 'Also fits', nofit: 'Doesn’t fit',
+    from: (n) => `from ${n}`, upto: (n) => `up to ${n}`, range: (a, b) => `${a}–${b} players`,
+    tooFew: (n) => `From ${n} players`, tooMany: (n) => `Up to ${n} players`,
+    less: 'One person fewer', more: 'One person more', dark: 'Dark mode', lang: 'DE – switch to German' },
+};
+
+const MIN_N = 2, MAX_N = 30;
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
+// Language and theme follow the phone until the user picks something else
+function deviceLang() { return (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'; }
+const deviceDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const state = {
+  n: Math.min(MAX_N, Math.max(MIN_N, ls.get('play.players', 6))),
+  lang: ls.get('play.lang', null) || deviceLang(),
+  theme: ls.get('play.theme', 'auto'),
+};
+const T = () => I18N[state.lang];
+const L = (o) => o[state.lang];
+
+function ranked(n) {
+  return GAMES.map((g) => {
+    const status = n < g.min || n > g.max ? 'no' : (n >= g.ideal[0] && n <= g.ideal[1] ? 'best' : 'ok');
+    const why = n < g.min ? T().tooFew(g.min) : n > g.max ? T().tooMany(g.max) : '';
+    return { ...g, status, why };
+  }).sort((a, b) => ({ best: 0, ok: 1, no: 2 }[a.status] - { best: 0, ok: 1, no: 2 }[b.status]));
+}
+function gameHref(g, n) { return `./${g.id}/?players=${n}`; }
+function spinHref(n) {
+  const data = { entries: Array.from({ length: n }, (_, i) => String(i + 1)).join('\n'), perEntry: 1, duration: 5, physics: 'medium', seed: 1 + Math.floor(Math.random() * 1e6) };
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  let bin = ''; bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return './spin/#w=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function setN(n) { state.n = Math.min(MAX_N, Math.max(MIN_N, n)); ls.set('play.players', state.n); }
+function applyTheme() {
+  const dark = state.theme === 'dark' || (state.theme === 'auto' && deviceDark());
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  // Back to what the phone uses: follow the phone again
+  state.theme = (next === 'dark') === deviceDark() ? 'auto' : next;
+  ls.set('play.theme', state.theme); applyTheme();
+}
+function toggleLang() {
+  state.lang = state.lang === 'de' ? 'en' : 'de';
+  ls.set('play.lang', state.lang === deviceLang() ? null : state.lang);
+  document.documentElement.lang = state.lang;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+applyTheme(); document.documentElement.lang = state.lang;
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.theme === 'auto') applyTheme(); });
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const pos = (v) => ((v - MIN_N) / (MAX_N - MIN_N)) * 100;
+let shown = null;  // player count currently on screen, for the direction of the number animation
+const retrigger = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+// Tiles are built once (and again on language change); later changes only update them, so CSS can animate
+function build() {
+  const t = T();
+  document.title = 'play.bapo.me';
+  $('ask').textContent = t.ask; $('lang').textContent = state.lang === 'de' ? 'EN' : 'DE';
+  $('lang').setAttribute('aria-label', t.lang); $('theme').setAttribute('aria-label', t.dark); syncTheme();
+  $('minus').setAttribute('aria-label', t.less); $('plus').setAttribute('aria-label', t.more);
+  $('range').setAttribute('aria-label', t.ask);
+  $('tiles').innerHTML = GAMES.map((g) => `<div class="tile" id="t-${g.id}" style="--c:${g.color}">
+      <span class="ic" aria-hidden="true">${g.icon}</span>
+      <span class="badge"></span>
+      <h3>${esc(L(g.name))}</h3>
+      <div class="bar" aria-hidden="true"><i class="f" style="left:${pos(g.min)}%;right:${100 - pos(g.max)}%"></i><i class="id" style="left:${pos(g.ideal[0])}%;right:${100 - pos(g.ideal[1])}%"></i><i class="m"></i></div>
+      <div class="meta"><span>${t.range(g.min, g.max)}</span></div>
+      <p>${esc(L(g.text))}</p>
+      <div class="tags">${L(g.tags).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+      <a class="go">${t.start}</a></div>`).join('');
+  $('tool').innerHTML = `<a class="tool" id="spin"><span class="ic">${TOOL.icon}</span><div><b>${L(TOOL.name)}</b><span>${L(TOOL.text)}</span></div></a>`;
+  update(true);
+}
+function update(fresh) {
+  const t = T(), n = state.n;
+  $('range').value = n; $('minus').disabled = n <= MIN_N; $('plus').disabled = n >= MAX_N;
+  if (shown !== null && shown !== n) { $('n').style.setProperty('--d', n > shown ? '10px' : '-10px'); retrigger($('n'), 'tick'); }
+  shown = n; $('n').textContent = n; $('nl').textContent = t.players(n);
+  for (const g of ranked(n)) {
+    const el = $('t-' + g.id), badge = el.querySelector('.badge'), go = el.querySelector('.go');
+    const label = g.status === 'best' ? t.best : g.status === 'ok' ? t.fits : g.why;
+    if (!fresh && badge.textContent !== label && el.dataset.status !== g.status) retrigger(badge, 'pop');
+    badge.textContent = label;
+    el.className = 'tile ' + g.status; el.dataset.status = g.status;
+    el.querySelector('.m').style.left = `calc(${pos(n)}% - 1.5px)`;
+    go.href = gameHref(g, n);
+    if (g.status === 'no') { go.setAttribute('tabindex', '-1'); go.setAttribute('aria-hidden', 'true'); }
+    else { go.removeAttribute('tabindex'); go.removeAttribute('aria-hidden'); }
+  }
+  $('spin').href = spinHref(n);
+}
+$('range').addEventListener('input', (e) => { setN(+e.target.value); update(); });
+$('minus').addEventListener('click', () => { setN(state.n - 1); update(); });
+$('plus').addEventListener('click', () => { setN(state.n + 1); update(); });
+$('lang').addEventListener('click', () => { toggleLang(); build(); });
+const syncTheme = () => $('theme').setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+$('theme').addEventListener('click', () => { toggleTheme(); syncTheme(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
+// Shrink the sticky part once the page has scrolled a little
+// Two thresholds, so the shrinking header cannot flip back and forth at one point
+const onScroll = () => { const y = window.scrollY, c = $('top').classList; if (y > 80) c.add('small'); else if (y < 8) c.remove('small'); };
+window.addEventListener('scroll', onScroll, { passive: true });
+build(); onScroll();
+}
+</script>
+</body>
+</html>
