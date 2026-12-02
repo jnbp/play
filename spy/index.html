@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2a41">
+  <title>Wer ist der Spion?</title>
+  <meta name="description" content="Partyspiel für 3 bis 20 Leute an einem Handy: Alle kennen den Ort – bis auf den Spion.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%95%B5%F0%9F%8F%BD%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=2.0.6">
+</head>
+<body>
+<div class="searchlight" aria-hidden="true"></div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+
+<main class="app">
+
+  <!-- ===== Setup ===== -->
+  <section id="screen-setup" class="screen is-active" aria-labelledby="title">
+    <header class="masthead">
+      <h1 id="title" class="split">Wer ist der Spion?</h1>
+      <button class="link-btn rise" id="btn-news" type="button">Neu in Version 2</button>
+    </header>
+
+    <div class="mode rise" role="radiogroup" aria-label="Spielmodus">
+      <button type="button" class="mode-opt" role="radio" data-mode="places"><span aria-hidden="true">📍</span> Orte</button>
+      <button type="button" class="mode-opt" role="radio" data-mode="words"><span aria-hidden="true">💬</span> Begriffe</button>
+      <span class="mode-thumb" aria-hidden="true"></span>
+    </div>
+    <p class="mode-hint muted rise" id="mode-hint"></p>
+
+    <div class="field rise">
+      <span class="field-label" id="lbl-players">Spieler</span>
+      <div class="stepper" role="group" aria-labelledby="lbl-players">
+        <button type="button" data-step="players" data-dir="-1" aria-label="Ein Spieler weniger">−</button>
+        <output id="out-players">4</output>
+        <button type="button" data-step="players" data-dir="1" aria-label="Ein Spieler mehr">+</button>
+      </div>
+    </div>
+
+    <div class="field rise">
+      <span class="field-label" id="lbl-spies">Spione</span>
+      <div class="stepper" role="group" aria-labelledby="lbl-spies">
+        <button type="button" data-step="spies" data-dir="-1" aria-label="Ein Spion weniger">−</button>
+        <output id="out-spies">1</output>
+        <button type="button" data-step="spies" data-dir="1" aria-label="Ein Spion mehr">+</button>
+      </div>
+    </div>
+
+    <div class="field rise">
+      <span class="field-label" id="lbl-timer">Rundenzeit</span>
+      <div class="stepper" role="group" aria-labelledby="lbl-timer">
+        <button type="button" data-step="minutes" data-dir="-1" aria-label="Eine Minute weniger">−</button>
+        <output id="out-minutes">8 Min.</output>
+        <button type="button" data-step="minutes" data-dir="1" aria-label="Eine Minute mehr">+</button>
+      </div>
+    </div>
+
+    <label class="toggle rise" id="row-roles">
+      <input type="checkbox" id="opt-roles">
+      <span class="toggle-text"><strong>Rollen verteilen</strong><small>Jeder bekommt zusätzlich eine Rolle am Ort, z. B. Kellnerin im Restaurant.</small></span>
+    </label>
+
+    <label class="toggle rise">
+      <input type="checkbox" id="opt-hints">
+      <span class="toggle-text"><strong>Hinweis für den Spion</strong><small id="hint-desc">Der Spion bekommt einen kleinen Tipp, damit er mitreden kann.</small></span>
+    </label>
+
+    <label class="toggle rise">
+      <input type="checkbox" id="opt-names">
+      <span class="toggle-text"><strong>Spielernamen</strong><small>Statt „Spieler 3“ steht der Name auf dem Bildschirm.</small></span>
+    </label>
+    <div id="names" class="names" hidden></div>
+
+    <div class="packs-head rise">
+      <h2><span id="packs-title">Orte</span> <span id="pack-summary" class="muted"></span></h2>
+      <div class="packs-actions">
+        <button type="button" class="link-btn" id="packs-all">Alle</button>
+        <button type="button" class="link-btn" id="packs-none">Keine</button>
+      </div>
+    </div>
+    <div id="packs" class="packs" role="group" aria-label="Ortspakete"></div>
+
+    <div class="sticky-cta">
+      <p id="setup-error" class="error" role="alert"></p>
+      <button type="button" class="btn btn-primary fx-press" id="btn-start">Rollen verteilen</button>
+    </div>
+
+    <footer class="local-data">
+      <p class="muted" id="local-data-info">Gespielte Orte und Einstellungen werden nur auf diesem Gerät gespeichert.</p>
+      <button type="button" class="link-btn" id="btn-reset">Lokale Daten zurücksetzen</button>
+    </footer>
+  </section>
+
+  <!-- ===== Ready gate ===== -->
+  <section id="screen-gate" class="screen" aria-live="polite">
+    <p class="progress" id="gate-progress">1 von 4</p>
+    <div class="gate">
+      <div class="gate-phone" aria-hidden="true">📱</div>
+      <h2 class="gate-name split" id="gate-name">Spieler 1</h2>
+      <p class="gate-ready">bereit?</p>
+      <p class="gate-text">Gib das Handy an <strong id="gate-name-inline">Spieler 1</strong>. Erst tippen, wenn <span id="gate-name-inline2">Spieler 1</span> es in der Hand hat.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-lock fx-press" id="btn-gate" disabled>
+      <span class="lock-fill" aria-hidden="true"></span>
+      <span class="btn-label" id="gate-btn-label">Ich bin Spieler 1</span>
+    </button>
+  </section>
+
+  <!-- ===== Role reveal ===== -->
+  <section id="screen-deal" class="screen" aria-live="polite">
+    <p class="progress" id="deal-progress">1 von 4</p>
+    <h2 class="handover" id="deal-name">Spieler 1</h2>
+    <p class="warn">Nur du schaust jetzt aufs Handy. Alle anderen gucken weg.</p>
+
+    <div class="dossier" id="dossier">
+      <div class="dossier-inside" aria-hidden="true" id="dossier-inside">
+        <div class="dossier-emoji" id="card-emoji"></div>
+        <p class="dossier-label" id="card-label"></p>
+        <p class="dossier-place" id="card-place"></p>
+        <p class="dossier-role" id="card-role"></p>
+        <div class="stamp" id="card-stamp">Spion</div>
+      </div>
+      <div class="dossier-flap">
+        <div class="flap-face flap-front">
+          <span class="flap-tab">Streng geheim</span>
+          <span class="flap-name" id="flap-name">Spieler 1</span>
+        </div>
+        <div class="flap-face flap-back" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <button type="button" class="hold" id="btn-hold" aria-describedby="hold-hint">
+      <svg class="hold-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="54" class="ring-track"/>
+        <circle cx="60" cy="60" r="54" class="ring-fill"/>
+      </svg>
+      <svg class="hold-print" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 4.5A9.9 9.9 0 0 0 12 2.7c-2.1 0-4.1.6-5.8 1.8M4 8.2a9.6 9.6 0 0 0-1.3 4.8M21.3 13a9.4 9.4 0 0 0-1.3-4.8M7 20.5c.9-2 1.4-4.5 1.4-7.5a3.6 3.6 0 0 1 7.2 0c0 1.4-.1 2.8-.3 4.1M12 13c0 3.6-.8 6.8-2.3 9.3M15.6 20.4c-.4 1-.8 1.9-1.3 2.6M18.6 17.5c.3-1.4.4-2.9.4-4.5a7 7 0 0 0-11.7-5.2M5 15.6c.3-.8.4-1.7.4-2.6"/></svg>
+      <span class="sr-only">Gedrückt halten, um deine Rolle zu sehen</span>
+    </button>
+    <p class="hint" id="hold-hint">Daumen drauf und gedrückt halten. Loslassen schließt die Akte.</p>
+
+    <button type="button" class="btn btn-primary fx-press" id="btn-next" disabled>Weitergeben</button>
+  </section>
+
+  <!-- ===== Round ===== -->
+  <section id="screen-play" class="screen">
+    <p class="progress" id="play-info">1 Spion ist unter euch</p>
+    <div class="clock-wrap" id="clock-wrap">
+      <svg class="clock-ring" viewBox="0 0 220 220" aria-hidden="true">
+        <circle cx="110" cy="110" r="100" class="clock-track"/>
+        <circle cx="110" cy="110" r="100" class="clock-fill" id="clock-fill"/>
+      </svg>
+      <div class="clock" id="clock" role="timer" aria-live="off">8:00</div>
+    </div>
+    <div class="clock-actions" id="clock-actions">
+      <button type="button" class="btn btn-ghost fx-press" id="btn-pause">Pause</button>
+    </div>
+    <div class="starter">
+      <p class="muted">Die erste Frage stellt</p>
+      <div class="slot"><p class="starter-name" id="starter-name">Spieler 2</p></div>
+    </div>
+    <p class="rules" id="rules">Stellt euch reihum Fragen zum Ort. Die Spione versuchen, den Ort zu erraten, ohne aufzufliegen. Wer jemanden verdächtigt, startet eine Abstimmung.</p>
+
+    <div class="reveal-card" id="reveal-card">
+      <button type="button" class="reveal-face reveal-back fx-press" id="btn-reveal">
+        <span class="flap-tab">Streng geheim</span>
+        <span class="reveal-cta">Auflösen</span>
+      </button>
+      <div class="reveal-face reveal-front" aria-live="polite">
+        <p class="muted" id="reveal-label">Der Ort war</p>
+        <p class="reveal-place" id="reveal-place"></p>
+        <p class="reveal-spies" id="reveal-spies"></p>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-primary fx-press" id="btn-again">Nächste Runde</button>
+    <button type="button" class="link-btn center" id="btn-setup">Einstellungen ändern</button>
+  </section>
+
+</main>
+
+<dialog id="news" aria-labelledby="news-title">
+  <form method="dialog">
+    <h2 id="news-title">Version 2 ist da</h2>
+    <ul class="news-list">
+      <li><strong>Neu: Modus „Begriffe“</strong> mit <strong><span data-total-words>2500</span> Wörtern</strong> in <span data-total-wpacks>25</span> Paketen. Alle kennen den Begriff, nur der Spion nicht.</li>
+      <li><strong>Neu: Hinweis für den Spion</strong>, optional. Er bekommt einen kleinen Tipp, damit er mitreden kann.</li>
+      <li><strong><span data-total-places>2500</span> Orte in <span data-total-packs>25</span> Paketen</strong>, darunter Berlin, Party &amp; Nachtleben, Arbeit, Grusel und Absurdes.</li>
+      <li><strong>Bereit-Abfrage:</strong> Vor jedem Spieler steht groß „Spieler 4 – bereit?“, damit niemand aus Versehen weitertippt.</li>
+      <li><strong>Keine Wiederholungen:</strong> Jeder Ort kommt erst wieder, wenn alle gewählten Orte einmal dran waren.</li>
+      <li><strong>Rollen</strong> am Ort, im Setup abschaltbar.</li>
+      <li><strong>Aufdecken per Gedrückthalten</strong>, damit niemand etwas sieht, der nicht soll.</li>
+      <li><strong>Rundentimer, ausgeloster Startspieler</strong> und optionale <strong>Spielernamen</strong>.</li>
+      <li>Neues Design mit Animationen. Deine Einstellungen bleiben gespeichert.</li>
+    </ul>
+    <button class="btn btn-primary fx-press" value="ok">Los geht’s</button>
+  </form>
+</dialog>
+
+<dialog id="confirm" class="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <div class="confirm-icon" aria-hidden="true">⚠️</div>
+    <h2 id="confirm-title">Wirklich auflösen?</h2>
+    <p id="confirm-text">Damit endet die Runde. Ort und Spione werden für alle sichtbar.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ink-ghost fx-press" value="cancel" id="confirm-cancel">Weiterspielen</button>
+      <button class="btn btn-danger fx-press" value="ok" id="confirm-ok">Auflösen</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/parse.js?v=2.0.6"></script>
+<script src="packs/_list.js?v=2.0.6"></script>
+<script src="js/app.js?v=2.0.6"></script>
+</body>
+</html>
